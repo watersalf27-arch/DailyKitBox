@@ -9,7 +9,8 @@
     jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
     atable: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js',
     docx: 'https://cdn.jsdelivr.net/npm/docx@7.8.2/build/index.js',
-    pptx: 'https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js'
+    pptx: 'https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js',
+    ocr: '/assets/js/kb-ocr.js'
   };
   var XL = /\.(xlsx|xls|xlsm|csv)$/i, MAXROWS = 2000, IMGROWS = 300, cut = false;
   var el = function (id) { return document.getElementById(id); };
@@ -111,24 +112,7 @@
   }
 
   async function fromImage(f) {
-    say('Loading OCR engine (first use can take a moment)…');
-    var res = await Tesseract.recognize(f, 'eng', {
-      logger: function (m) { if (m.status === 'recognizing text') say('Recognizing text… ' + Math.round(m.progress * 100) + '%'); }
-    });
-    var rows = [];
-    (res.data.lines || []).forEach(function (l) {
-      var w = (l.words || []).slice().sort(function (a, b) { return a.bbox.x0 - b.bbox.x0; });
-      if (!w.length) return;
-      var h = Math.max(8, l.bbox.y1 - l.bbox.y0), cells = [], cur = null;
-      w.forEach(function (x) {
-        if (cur && x.bbox.x0 - cur.end <= h * 1.2) { cur.t += ' ' + x.text; cur.end = x.bbox.x1; }
-        else { cur = { t: x.text, end: x.bbox.x1 }; cells.push(cur); }
-      });
-      rows.push(cells.map(function (c) { return clean(c.t); }));
-    });
-    if (!rows.length && res.data.text) {
-      res.data.text.split('\n').forEach(function (t) { t = clean(t); if (t) rows.push([t]); });
-    }
+    var rows = await window.kbOcr(f, say);
     return rows.length ? [{ name: 'Image text', rows: rows }] : [];
   }
 
@@ -253,7 +237,7 @@
     'pdf-to-excel': { kind: 'in', libs: ['xlsx', 'pdfjs'], ext: /\.pdf$/i, acc: '.pdf,application/pdf', src: 'PDF', to: 'Excel', ext2: 'xlsx', max: 25, run: fromPdf, hint: 'Works with text-based PDFs. For scanned PDFs, use Image to Excel.' },
     'word-to-excel': { kind: 'in', libs: ['xlsx', 'mammoth'], ext: /\.docx$/i, acc: '.docx', src: 'Word', to: 'Excel', ext2: 'xlsx', max: 25, run: fromDocx, hint: 'Every table becomes its own sheet. Only .docx files are supported.' },
     'ppt-to-excel': { kind: 'in', libs: ['xlsx', 'jszip'], ext: /\.pptx$/i, acc: '.pptx', src: 'PowerPoint', to: 'Excel', ext2: 'xlsx', max: 25, run: fromPptx, hint: 'Each slide becomes a sheet with its tables and text. Only .pptx files are supported.' },
-    'image-to-excel': { kind: 'in', libs: ['xlsx', 'tess'], ext: /\.(jpe?g|png|webp|bmp|gif)$/i, acc: '.jpg,.jpeg,.png,.webp,.bmp,image/*', src: 'Image', to: 'Excel', ext2: 'xlsx', max: 25, run: fromImage, hint: 'Use a sharp, well-lit, straight-on image. English text is supported.' },
+    'image-to-excel': { kind: 'in', libs: ['xlsx', 'tess', 'ocr'], ext: /\.(jpe?g|png|webp|bmp|gif)$/i, acc: '.jpg,.jpeg,.png,.webp,.bmp,image/*', src: 'Image', to: 'Excel', ext2: 'xlsx', max: 25, run: fromImage, hint: 'Best for printed text and clean screenshots. Handwriting is not reliably recognized.', warn: 'Please review the result: handwritten or blurry text may be wrong.' },
     'excel-to-pdf': { kind: 'out', libs: ['xlsx', 'jspdf', 'atable'], ext: XL, acc: '.xlsx,.xls,.xlsm,.csv', src: 'Excel', to: 'PDF', ext2: 'pdf', max: 15, run: toPdf, hint: 'Each sheet becomes a table in the PDF. Standard Latin characters work best.' },
     'excel-to-word': { kind: 'out', libs: ['xlsx', 'docx'], ext: XL, acc: '.xlsx,.xls,.xlsm,.csv', src: 'Excel', to: 'Word', ext2: 'docx', max: 15, run: toDocx, hint: 'Each sheet becomes an editable table in a landscape Word document.' },
     'excel-to-ppt': { kind: 'out', libs: ['xlsx', 'pptx'], ext: XL, acc: '.xlsx,.xls,.xlsm,.csv', src: 'Excel', to: 'PowerPoint', ext2: 'pptx', max: 15, run: toPptx, hint: 'Each sheet becomes slides with up to 12 rows per slide.' },
@@ -311,6 +295,7 @@
         blob = xlsxBlob(sheets);
         carry = new File([blob], file.name.replace(/\.[^.]+$/, '') + '.xlsx', { type: blob.type });
         hint = ' You can now pick an "Excel to…" option above to convert this result further.';
+        if (M.warn) { hint += ' ' + M.warn; }
       } else {
         say('Converting…');
         sheets = await readBook(file);
