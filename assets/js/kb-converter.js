@@ -109,24 +109,7 @@
   }
 
   async function fromImage(f) {
-    say('Loading OCR engine (first use can take a moment)…');
-    var res = await Tesseract.recognize(f, 'eng', {
-      logger: function (m) { if (m.status === 'recognizing text') say('Recognizing text… ' + Math.round(m.progress * 100) + '%'); }
-    });
-    var rows = [];
-    (res.data.lines || []).forEach(function (l) {
-      var w = (l.words || []).slice().sort(function (a, b) { return a.bbox.x0 - b.bbox.x0; });
-      if (!w.length) return;
-      var h = Math.max(8, l.bbox.y1 - l.bbox.y0), cells = [], cur = null;
-      w.forEach(function (x) {
-        if (cur && x.bbox.x0 - cur.end <= h * 1.2) { cur.t += ' ' + x.text; cur.end = x.bbox.x1; }
-        else { cur = { t: x.text, end: x.bbox.x1 }; cells.push(cur); }
-      });
-      rows.push(cells.map(function (c) { return clean(c.t); }));
-    });
-    if (!rows.length && res.data.text) {
-      res.data.text.split('\n').forEach(function (t) { t = clean(t); if (t) rows.push([t]); });
-    }
+    var rows = await window.kbOcr(f, say);
     return rows.length ? [{ name: 'Image text', rows: rows }] : [];
   }
 
