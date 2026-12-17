@@ -14,6 +14,8 @@
   };
   var XL = /\.(xlsx|xls|xlsm|csv)$/i, MAXROWS = 2000, IMGROWS = 300, cut = false;
   var el = function (id) { return document.getElementById(id); };
+  var T = function (k, v) { return window.kbT(k, v); };
+  var FMT = function (k) { return k === 'img' ? T('fmtImg') : ({ pdf: 'PDF', word: 'Word', ppt: 'PowerPoint', xl: 'Excel' })[k]; };
   var input = el('kbFile'), drop = el('kbDrop'), dropT = el('kbDropT'), go = el('kbGo'), dl = el('kbDl');
   var st = el('kbStatus'), pv = el('kbPrev'), nm = el('kbName');
   var chips = document.querySelectorAll('.chip');
@@ -29,7 +31,7 @@
       loaded[u] = new Promise(function (res, rej) {
         var s = document.createElement('script');
         s.src = u; s.onload = res;
-        s.onerror = function () { delete loaded[u]; rej(new Error('Could not load a required library. Check your connection and try again.')); };
+        s.onerror = function () { delete loaded[u]; rej(new Error(T('eLib'))); };
         document.head.appendChild(s);
       });
     }
@@ -42,7 +44,7 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     var pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise, out = [];
     for (var p = 1; p <= pdf.numPages; p++) {
-      say('Reading page ' + p + ' of ' + pdf.numPages + '…');
+      say(T('sPage', { a: p, b: pdf.numPages }));
       var tc = await (await pdf.getPage(p)).getTextContent();
       var items = tc.items.filter(function (i) { return clean(i.str) !== ''; }).map(function (i) {
         return { s: i.str, x: i.transform[4], y: i.transform[5], w: i.width, h: Math.abs(i.transform[3]) || 10 };
@@ -68,7 +70,7 @@
   }
 
   async function fromDocx(f) {
-    say('Reading Word file…');
+    say(T('sWord'));
     var r = await mammoth.convertToHtml({ arrayBuffer: await f.arrayBuffer() });
     var doc = new DOMParser().parseFromString(r.value, 'text/html'), out = [];
     each(doc.querySelectorAll('table'), function (t, i) {
@@ -90,11 +92,11 @@
     var zip = await JSZip.loadAsync(await f.arrayBuffer());
     var names = Object.keys(zip.files).filter(function (n) { return /^ppt\/slides\/slide\d+\.xml$/.test(n); })
       .sort(function (a, b) { return parseInt(a.match(/(\d+)\.xml/)[1], 10) - parseInt(b.match(/(\d+)\.xml/)[1], 10); });
-    if (!names.length) throw new Error('No slides found. Only .pptx files are supported.');
+    if (!names.length) throw new Error(T('eNoSlides'));
     var out = [];
     function ptext(p) { return clean(Array.prototype.map.call(p.getElementsByTagName('a:t'), function (t) { return t.textContent; }).join('')); }
     for (var i = 0; i < names.length; i++) {
-      say('Reading slide ' + (i + 1) + ' of ' + names.length + '…');
+      say(T('sSlide', { a: i + 1, b: names.length }));
       var d = new DOMParser().parseFromString(await zip.file(names[i]).async('string'), 'application/xml'), rows = [];
       each(d.getElementsByTagName('a:tr'), function (tr) {
         var row = [];
@@ -228,42 +230,51 @@
       });
     });
     return new Promise(function (res, rej) {
-      cv.toBlob(function (b) { b ? res(b) : rej(new Error('Image is too large to create.')); }, 'image/png');
+      cv.toBlob(function (b) { b ? res(b) : rej(new Error(T('eImgBig'))); }, 'image/png');
     });
   }
 
   /* ---------- Modes ---------- */
   var MODES = {
-    'pdf-to-excel': { kind: 'in', libs: ['xlsx', 'pdfjs'], ext: /\.pdf$/i, acc: '.pdf,application/pdf', src: 'PDF', to: 'Excel', ext2: 'xlsx', max: 25, run: fromPdf, hint: 'Works with text-based PDFs. For scanned PDFs, use Image to Excel.' },
-    'word-to-excel': { kind: 'in', libs: ['xlsx', 'mammoth'], ext: /\.docx$/i, acc: '.docx', src: 'Word', to: 'Excel', ext2: 'xlsx', max: 25, run: fromDocx, hint: 'Every table becomes its own sheet. Only .docx files are supported.' },
-    'ppt-to-excel': { kind: 'in', libs: ['xlsx', 'jszip'], ext: /\.pptx$/i, acc: '.pptx', src: 'PowerPoint', to: 'Excel', ext2: 'xlsx', max: 25, run: fromPptx, hint: 'Each slide becomes a sheet with its tables and text. Only .pptx files are supported.' },
-    'image-to-excel': { kind: 'in', libs: ['xlsx', 'tess', 'ocr'], ext: /\.(jpe?g|png|webp|bmp|gif)$/i, acc: '.jpg,.jpeg,.png,.webp,.bmp,image/*', src: 'Image', to: 'Excel', ext2: 'xlsx', max: 25, run: fromImage, hint: 'Best for printed text and clean screenshots. Handwriting is not reliably recognized.', warn: 'Please review the result: handwritten or blurry text may be wrong.' },
-    'excel-to-pdf': { kind: 'out', libs: ['xlsx', 'jspdf', 'atable'], ext: XL, acc: '.xlsx,.xls,.xlsm,.csv', src: 'Excel', to: 'PDF', ext2: 'pdf', max: 15, run: toPdf, hint: 'Each sheet becomes a table in the PDF. Standard Latin characters work best.' },
-    'excel-to-word': { kind: 'out', libs: ['xlsx', 'docx'], ext: XL, acc: '.xlsx,.xls,.xlsm,.csv', src: 'Excel', to: 'Word', ext2: 'docx', max: 15, run: toDocx, hint: 'Each sheet becomes an editable table in a landscape Word document.' },
-    'excel-to-ppt': { kind: 'out', libs: ['xlsx', 'pptx'], ext: XL, acc: '.xlsx,.xls,.xlsm,.csv', src: 'Excel', to: 'PowerPoint', ext2: 'pptx', max: 15, run: toPptx, hint: 'Each sheet becomes slides with up to 12 rows per slide.' },
-    'excel-to-image': { kind: 'out', libs: ['xlsx'], ext: XL, acc: '.xlsx,.xls,.xlsm,.csv', src: 'Excel', to: 'PNG image', ext2: 'png', max: 15, run: toPng, hint: 'The first sheet is rendered as a PNG image (up to 300 rows).' }
+    'pdf-to-excel': { kind: 'in', a: 'pdf', b: 'xl', hk: 'hPdfXl', libs: ['xlsx', 'pdfjs'], ext: /\.pdf$/i, acc: '.pdf,application/pdf', ext2: 'xlsx', max: 25, run: fromPdf },
+    'word-to-excel': { kind: 'in', a: 'word', b: 'xl', hk: 'hWordXl', libs: ['xlsx', 'mammoth'], ext: /\.docx$/i, acc: '.docx', ext2: 'xlsx', max: 25, run: fromDocx },
+    'ppt-to-excel': { kind: 'in', a: 'ppt', b: 'xl', hk: 'hPptXl', libs: ['xlsx', 'jszip'], ext: /\.pptx$/i, acc: '.pptx', ext2: 'xlsx', max: 25, run: fromPptx },
+    'image-to-excel': { kind: 'in', a: 'img', b: 'xl', hk: 'hImgXl', warn: 'warnImg', libs: ['xlsx', 'tess', 'ocr'], ext: /\.(jpe?g|png|webp|bmp|gif)$/i, mime: /^image\//, acc: '.jpg,.jpeg,.png,.webp,.bmp,image/*', ext2: 'xlsx', max: 25, run: fromImage },
+    'excel-to-pdf': { kind: 'out', a: 'xl', b: 'pdf', hk: 'hXlPdf', libs: ['xlsx', 'jspdf', 'atable'], ext: XL, acc: '.xlsx,.xls,.xlsm,.csv', ext2: 'pdf', max: 15, run: toPdf },
+    'excel-to-word': { kind: 'out', a: 'xl', b: 'word', hk: 'hXlWord', libs: ['xlsx', 'docx'], ext: XL, acc: '.xlsx,.xls,.xlsm,.csv', ext2: 'docx', max: 15, run: toDocx },
+    'excel-to-ppt': { kind: 'out', a: 'xl', b: 'ppt', hk: 'hXlPpt', libs: ['xlsx', 'pptx'], ext: XL, acc: '.xlsx,.xls,.xlsm,.csv', ext2: 'pptx', max: 15, run: toPptx },
+    'excel-to-image': { kind: 'out', a: 'xl', b: 'img', hk: 'hXlImg', libs: ['xlsx'], ext: XL, acc: '.xlsx,.xls,.xlsm,.csv', ext2: 'png', max: 15, run: toPng }
   };
 
   function pick(f) {
     if (!f) return;
-    if (!M.ext.test(f.name)) { say('Unsupported file type for this conversion.', true); return; }
-    if (f.size > M.max * 1024 * 1024) { say('File is larger than ' + M.max + ' MB.', true); return; }
+    if (!M.ext.test(f.name) && !(M.mime && M.mime.test(f.type))) { say(T('sBad'), true); return; }
+    if (f.size > M.max * 1024 * 1024) { say(T('sBig', { n: M.max }), true); return; }
     file = f; blob = null; dl.disabled = true; pv.textContent = '';
-    nm.textContent = f.name; go.disabled = false; say('Ready to convert.');
+    nm.textContent = f.name; go.disabled = false; say(T('sReady'));
+  }
+
+  function renderTexts() {
+    each(chips, function (c) {
+      var m = MODES[c.getAttribute('data-mode')];
+      c.textContent = FMT(m.a) + ' ' + T('arrow') + ' ' + FMT(m.b);
+    });
+    if (!M) return;
+    el('kbTitle').textContent = T('titleFmt', { a: FMT(M.a), b: FMT(M.b) });
+    dropT.textContent = T('dropT', { x: FMT(M.a) });
+    go.textContent = T('btnGo', { x: FMT(M.b) });
   }
 
   function setMode(id) {
     M = MODES[id];
     each(chips, function (c) { var on = c.getAttribute('data-mode') === id; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     input.setAttribute('accept', M.acc);
-    dropT.textContent = 'Tap to choose a ' + M.src + ' file';
-    go.textContent = 'Convert to ' + M.to;
-    el('kbTitle').textContent = M.src + ' to ' + M.to;
     file = null; blob = null; dl.disabled = true; go.disabled = true; pv.textContent = ''; nm.textContent = ''; input.value = '';
-    say(M.hint);
+    renderTexts();
+    say(T(M.hk));
     if (history.replaceState) history.replaceState(null, '', '#' + id);
     loadLibs(M.libs).catch(function () {});
-    if (M.kind === 'out' && carry) { pick(carry); say('Using your converted Excel file. Tap Convert to ' + M.to + '.'); }
+    if (M.kind === 'out' && carry) { pick(carry); say(T('sUsing')); }
   }
 
   function preview(s) {
@@ -285,29 +296,27 @@
 
   go.addEventListener('click', async function () {
     if (!file) return;
-    go.disabled = true; dl.disabled = true; say('Preparing…');
+    go.disabled = true; dl.disabled = true; say(T('sPrep'));
     try {
       await loadLibs(M.libs);
-      var sheets, first, count, hint = '';
+      var sheets, note = '';
       if (M.kind === 'in') {
         sheets = await M.run(file);
-        if (!sheets.length) throw new Error('No readable text or tables found in this file.');
+        if (!sheets.length) throw new Error(T('eNoText'));
         blob = xlsxBlob(sheets);
         carry = new File([blob], file.name.replace(/\.[^.]+$/, '') + '.xlsx', { type: blob.type });
-        hint = ' You can now pick an "Excel to…" option above to convert this result further.';
-        if (M.warn) { hint += ' ' + M.warn; }
+        note = ' ' + T('sChain') + (M.warn ? ' ' + T(M.warn) : '');
       } else {
-        say('Converting…');
+        say(T('sConv'));
         sheets = await readBook(file);
-        if (!sheets.length) throw new Error('This file has no data to convert.');
+        if (!sheets.length) throw new Error(T('eNoData'));
         blob = await M.run(sheets);
-        if (cut) hint = ' Only the first ' + MAXROWS + ' rows of each sheet were converted.';
+        if (cut) note = ' ' + T('sCut', { n: MAXROWS });
       }
-      first = sheets[0]; count = sheets.length;
-      preview(first); dl.disabled = false;
-      say('Done. ' + count + (count > 1 ? ' sheets' : ' sheet') + ' processed.' + hint + ' Tap Download.');
+      preview(sheets[0]); dl.disabled = false;
+      say(T('sDone', { n: sheets.length }) + note);
     } catch (e) {
-      say(e && e.message ? e.message : 'Conversion failed. Please try another file.', true);
+      say(e && e.message ? e.message : T('eFail'), true);
     }
     go.disabled = false;
   });
@@ -320,6 +329,18 @@
     setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
   });
 
-  var h = location.hash.slice(1);
-  setMode(MODES[h] ? h : 'pdf-to-excel');
+  document.addEventListener('kblang', function () {
+    renderTexts();
+    if (M && !file) { say(T(M.hk)); }
+  });
+
+  function fromHash() {
+    var h = location.hash.slice(1);
+    setMode(MODES[h] ? h : 'pdf-to-excel');
+  }
+  window.addEventListener('hashchange', function () {
+    var h = location.hash.slice(1);
+    if (MODES[h] && MODES[h] !== M) { setMode(h); }
+  });
+  fromHash();
 })();
