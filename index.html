@@ -248,6 +248,7 @@ a { color: inherit; }
 }
 .cat-pill:hover { border-color: var(--primary); }
 .cat-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
 /* ==========================================================================
    TOOL GRID
    ========================================================================== */
@@ -328,6 +329,7 @@ a { color: inherit; }
 .footer-links a { color: var(--text-muted); font-weight: 600; text-decoration: none; }
 .footer-links a:hover, .footer-links a:focus-visible { color: var(--primary); text-decoration: underline; }
 .site-footer p { margin: 0; }
+
 /* ==========================================================================
    RESPONSIVE
    ========================================================================== */
@@ -355,6 +357,10 @@ a { color: inherit; }
 <option value="es">Español</option>
 <option value="fr">Français</option>
 <option value="de">Deutsch</option>
+<option value="pt">Português</option>
+<option value="ar">العربية</option>
+<option value="id">Bahasa Indonesia</option>
+<option value="ru">Русский</option>
 <option value="hi">हिन्दी</option>
 </select>
 <button type="button" id="themeToggle" class="theme-toggle-btn" aria-label="Toggle dark mode" aria-pressed="false">
@@ -405,7 +411,6 @@ a { color: inherit; }
 <span class="tool-icon" style="background:rgba(66,153,225,0.14); color:#4299E1;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="9" r="1.5" fill="currentColor"/><path d="M3 15l5-4 4 3 4-5 5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 <span class="tool-content"><span class="tool-name" data-i18n="jpgName">Images to PDF</span><span class="tool-desc" data-i18n="jpgDesc">Convert images to structured PDF.</span></span>
 </a>
-
 <a href="/document-converter/" class="tool-card" data-cats="pdf">
 <span class="tool-icon" style="background:rgba(72,187,120,0.14); color:#48BB78;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 <span class="tool-content"><span class="tool-name" data-i18n="convertName">Office Converter</span><span class="tool-desc" data-i18n="convertDesc">Convert files between Word and PDF.</span></span>
@@ -507,6 +512,7 @@ themeToggle.addEventListener('click', () => {
   applyTheme(next);
   localStorage.setItem('global-theme', next);
 });
+
 /* ==========================================================================
    SEARCH + CATEGORY FILTER
    ========================================================================== */
@@ -650,7 +656,7 @@ const translations = {
     ageName: "Altersrechner", ageDesc: "Berechnen Sie Ihr genaues Alter im Detail.",
     tipName: "Trinkgeldrechner", tipDesc: "Berechnen Sie Trinkgeld und teilen Sie die Rechnung einfach.",
     mortgageName: "Hypothekenrechner", mortgageDesc: "Planen Sie Ihre Hypothekenzahlungen.",
-    bmiName: "BMI-Rechner", bmiDesc: "Prüfen Sie Ihren BMI, Ihr Normalgewicht und Ihren Kalorienbedarf.",
+bmiName: "BMI-Rechner", bmiDesc: "Prüfen Sie Ihren BMI, Ihr Normalgewicht und Ihren Kalorienbedarf.",
     weatherName: "Wettervorhersage", weatherDesc: "Prüfen Sie das aktuelle Wetter weltweit.",
     wordName: "Wortzähler", wordDesc: "Analysieren Sie Ihre Textlänge in Echtzeit.",
     brandSloganName: "Markenname- & Slogan-Generator", brandSloganDesc: "Erstellen Sie einprägsame Markennamen und Slogans.",
@@ -682,9 +688,104 @@ const translations = {
     noResults: "आपकी खोज से कोई टूल मेल नहीं खाता।",
     footerAbout: "हमारे बारे में", footerContact: "संपर्क करें", footerPrivacy: "गोपनीयता नीति", footerTerms: "सेवा की शर्तें",
     footerRights: "सर्वाधिकार सुरक्षित।"
+  },
+  pt: {
+    heroTitle: "Mais de 50 ferramentas online grátis",
+    heroSubtitle: "Una PDFs, calcule idade ou gorjetas, veja a previsão do tempo e mais — 100% grátis, sem cadastro.",
+    searchPlaceholder: "Buscar ferramentas (ex.: unir, dividir, imagens)...",
+    catAll: "Todas", catPdf: "PDF", catCalc: "Calculadoras", catUtility: "Utilitários",
+    mergeName: "Unir PDF", mergeDesc: "Combine vários arquivos PDF instantaneamente.",
+    splitName: "Dividir PDF", splitDesc: "Separe páginas específicas dos seus PDFs.",
+    deleteName: "Excluir páginas do PDF", deleteDesc: "Remova páginas indesejadas de qualquer PDF.",
+    jpgName: "Imagens para PDF", jpgDesc: "Converta imagens em um PDF organizado.",
+    convertName: "Conversor de Office", convertDesc: "Converta arquivos entre Word e PDF.",
+    excelName: "Conversor de Excel", excelDesc: "Converta PDF, Word, PPT e imagens para Excel e vice-versa.",
+    brandName: "Marca e Segurança", brandDesc: "Adicione marca d'água e proteja seus PDFs.",
+    ageName: "Calculadora de Idade", ageDesc: "Calcule sua idade exata em detalhes.",
+    tipName: "Calculadora de Gorjeta", tipDesc: "Calcule gorjetas e divida a conta facilmente.",
+    mortgageName: "Calculadora de Financiamento", mortgageDesc: "Planeje as parcelas do seu financiamento.",
+    bmiName: "Calculadora de IMC", bmiDesc: "Veja seu IMC, faixa de peso saudável e calorias diárias.",
+    weatherName: "Previsão do Tempo", weatherDesc: "Veja a previsão do tempo ao vivo no mundo todo.",
+    wordName: "Contador de Palavras", wordDesc: "Analise o tamanho do seu texto em tempo real.",
+    brandSloganName: "Gerador de Nomes e Slogans", brandSloganDesc: "Gere nomes de marca e slogans marcantes.",
+    pwdGenName: "Gerador e Verificador de Senhas", pwdGenDesc: "Crie senhas fortes e verifique a segurança delas.",
+    noResults: "Nenhuma ferramenta corresponde à sua busca.",
+    footerAbout: "Sobre", footerContact: "Contato", footerPrivacy: "Política de Privacidade", footerTerms: "Termos de Serviço",
+    footerRights: "Todos os direitos reservados."
+  },
+  ar: {
+    heroTitle: "أكثر من 50 أداة مجانية عبر الإنترنت",
+    heroSubtitle: "ادمج ملفات PDF، واحسب العمر أو البقشيش، وتحقق من الطقس والمزيد — مجاني 100% وبدون تسجيل.",
+    searchPlaceholder: "ابحث عن أداة (مثل: دمج، تقسيم، صور)...",
+    catAll: "كل الأدوات", catPdf: "أدوات PDF", catCalc: "الحاسبات", catUtility: "أدوات مساعدة",
+    mergeName: "دمج PDF", mergeDesc: "ادمج عدة ملفات PDF فورًا.",
+    splitName: "تقسيم PDF", splitDesc: "افصل صفحات محددة من ملفات PDF.",
+    deleteName: "حذف صفحات PDF", deleteDesc: "احذف الصفحات غير المرغوبة من أي ملف PDF.",
+    jpgName: "صور إلى PDF", jpgDesc: "حوّل الصور إلى ملف PDF منظم.",
+    convertName: "محوّل Office", convertDesc: "حوّل الملفات بين Word وPDF.",
+    excelName: "محوّل Excel", excelDesc: "حوّل PDF وWord وPPT والصور إلى Excel والعكس.",
+    brandName: "العلامة والحماية", brandDesc: "أضف علامة مائية واحمِ ملفات PDF.",
+    ageName: "حاسبة العمر", ageDesc: "احسب عمرك بدقة بالتفصيل.",
+    tipName: "حاسبة البقشيش", tipDesc: "احسب البقشيش وقسّم الفاتورة بسهولة.",
+    mortgageName: "حاسبة التمويل العقاري", mortgageDesc: "خطط لدفعات تمويلك العقاري.",
+    bmiName: "حاسبة مؤشر كتلة الجسم", bmiDesc: "اعرف مؤشر كتلة جسمك ونطاق الوزن الصحي والسعرات اليومية.",
+    weatherName: "توقعات الطقس", weatherDesc: "تابع توقعات الطقس المباشرة حول العالم.",
+    wordName: "عدّاد الكلمات", wordDesc: "حلّل طول نصك لحظيًا.",
+    brandSloganName: "مولّد أسماء وشعارات العلامات", brandSloganDesc: "أنشئ أسماء علامات وشعارات جذابة.",
+    pwdGenName: "مولّد ومدقق كلمات المرور", pwdGenDesc: "أنشئ كلمات مرور قوية وافحص مدى قوتها.",
+    noResults: "لا توجد أدوات تطابق بحثك.",
+    footerAbout: "من نحن", footerContact: "اتصل بنا", footerPrivacy: "سياسة الخصوصية", footerTerms: "شروط الخدمة",
+    footerRights: "جميع الحقوق محفوظة."
+  },
+  id: {
+    heroTitle: "50+ Alat Online Gratis",
+    heroSubtitle: "Gabungkan PDF, hitung usia atau tip, cek cuaca, dan lainnya — 100% gratis, tanpa daftar.",
+    searchPlaceholder: "Cari alat (mis. gabung, pisah, gambar)...",
+    catAll: "Semua Alat", catPdf: "PDF", catCalc: "Kalkulator", catUtility: "Utilitas",
+    mergeName: "Gabung PDF", mergeDesc: "Gabungkan beberapa file PDF dalam sekejap.",
+    splitName: "Pisah PDF", splitDesc: "Pisahkan halaman tertentu dari PDF Anda.",
+    deleteName: "Hapus Halaman PDF", deleteDesc: "Buang halaman yang tidak diinginkan dari PDF mana pun.",
+    jpgName: "Gambar ke PDF", jpgDesc: "Ubah gambar menjadi PDF yang rapi.",
+    convertName: "Konverter Office", convertDesc: "Ubah file antara Word dan PDF.",
+    excelName: "Konverter Excel", excelDesc: "Ubah PDF, Word, PPT, dan gambar ke Excel dan sebaliknya.",
+    brandName: "Merek & Keamanan", brandDesc: "Beri watermark dan amankan file PDF Anda.",
+    ageName: "Kalkulator Usia", ageDesc: "Hitung usia Anda secara rinci.",
+    tipName: "Kalkulator Tip", tipDesc: "Hitung tip dan bagi tagihan dengan mudah.",
+    mortgageName: "Kalkulator KPR", mortgageDesc: "Rencanakan cicilan KPR Anda.",
+    bmiName: "Kalkulator BMI", bmiDesc: "Cek BMI, rentang berat badan sehat, dan kalori harian.",
+    weatherName: "Prakiraan Cuaca", weatherDesc: "Lihat prakiraan cuaca langsung di seluruh dunia.",
+    wordName: "Penghitung Kata", wordDesc: "Analisis panjang teks Anda secara real-time.",
+    brandSloganName: "Generator Nama Merek & Slogan", brandSloganDesc: "Buat nama merek dan slogan yang menarik.",
+    pwdGenName: "Generator & Pemeriksa Kata Sandi", pwdGenDesc: "Buat kata sandi kuat dan periksa kekuatannya.",
+    noResults: "Tidak ada alat yang cocok dengan pencarian Anda.",
+    footerAbout: "Tentang", footerContact: "Kontak", footerPrivacy: "Kebijakan Privasi", footerTerms: "Ketentuan Layanan",
+    footerRights: "Hak cipta dilindungi."
+  },
+  ru: {
+    heroTitle: "Более 50 бесплатных онлайн-инструментов",
+    heroSubtitle: "Объединяйте PDF, считайте возраст или чаевые, смотрите погоду и не только — 100% бесплатно, без регистрации.",
+    searchPlaceholder: "Поиск инструментов (например, объединить, разделить, изображения)...",
+    catAll: "Все инструменты", catPdf: "PDF", catCalc: "Калькуляторы", catUtility: "Утилиты",
+    mergeName: "Объединить PDF", mergeDesc: "Мгновенно объединяйте несколько PDF-файлов.",
+    splitName: "Разделить PDF", splitDesc: "Извлекайте нужные страницы из PDF.",
+    deleteName: "Удалить страницы PDF", deleteDesc: "Удаляйте ненужные страницы из любого PDF.",
+    jpgName: "Изображения в PDF", jpgDesc: "Преобразуйте изображения в аккуратный PDF.",
+    convertName: "Конвертер Office", convertDesc: "Конвертируйте файлы между Word и PDF.",
+    excelName: "Конвертер Excel", excelDesc: "Преобразуйте PDF, Word, PPT и изображения в Excel и обратно.",
+    brandName: "Брендинг и защита", brandDesc: "Добавляйте водяные знаки и защищайте PDF-файлы.",
+    ageName: "Калькулятор возраста", ageDesc: "Рассчитайте свой точный возраст.",
+    tipName: "Калькулятор чаевых", tipDesc: "Считайте чаевые и делите счёт легко.",
+    mortgageName: "Ипотечный калькулятор", mortgageDesc: "Спланируйте платежи по ипотеке.",
+    bmiName: "Калькулятор ИМТ", bmiDesc: "Узнайте свой ИМТ, здоровый диапазон веса и суточную норму калорий.",
+    weatherName: "Прогноз погоды", weatherDesc: "Смотрите актуальный прогноз погоды по всему миру.",
+    wordName: "Счётчик слов", wordDesc: "Анализируйте длину текста в реальном времени.",
+    brandSloganName: "Генератор названий и слоганов", brandSloganDesc: "Создавайте запоминающиеся названия брендов и слоганы.",
+    pwdGenName: "Генератор и проверка паролей", pwdGenDesc: "Создавайте надёжные пароли и проверяйте их стойкость.",
+    noResults: "Нет инструментов, соответствующих вашему запросу.",
+    footerAbout: "О нас", footerContact: "Контакты", footerPrivacy: "Политика конфиденциальности", footerTerms: "Условия использования",
+    footerRights: "Все права защищены."
   }
 };
-
 const langSelect = document.getElementById('langSelect');
 
 function applyLanguage(lang) {
@@ -701,6 +802,7 @@ function applyLanguage(lang) {
   });
 
   document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   localStorage.setItem('global-lang', lang);
 }
 
