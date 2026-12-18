@@ -235,20 +235,40 @@
   }
 
   /* ---------- Modes ---------- */
+  var XLMIME = /(spreadsheetml\.sheet|ms-excel|macroenabled\.12|csv)/i;
+  var XLACC = '.xlsx,.xls,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv';
+  var isZip = function (g) { return g.zip; };
+  var isXl = function (g) { return g.zip || g.ole; };
+
   var MODES = {
-    'pdf-to-excel': { kind: 'in', a: 'pdf', b: 'xl', hk: 'hPdfXl', libs: ['xlsx', 'pdfjs'], ext: /\.pdf$/i, acc: '.pdf,application/pdf', ext2: 'xlsx', max: 25, run: fromPdf },
-    'word-to-excel': { kind: 'in', a: 'word', b: 'xl', hk: 'hWordXl', libs: ['xlsx', 'mammoth'], ext: /\.docx$/i, acc: '.docx', ext2: 'xlsx', max: 25, run: fromDocx },
-    'ppt-to-excel': { kind: 'in', a: 'ppt', b: 'xl', hk: 'hPptXl', libs: ['xlsx', 'jszip'], ext: /\.pptx$/i, acc: '.pptx', ext2: 'xlsx', max: 25, run: fromPptx },
-    'image-to-excel': { kind: 'in', a: 'img', b: 'xl', hk: 'hImgXl', warn: 'warnImg', libs: ['xlsx', 'tess', 'ocr'], ext: /\.(jpe?g|png|webp|bmp|gif)$/i, mime: /^image\//, acc: '.jpg,.jpeg,.png,.webp,.bmp,image/*', ext2: 'xlsx', max: 25, run: fromImage },
-    'excel-to-pdf': { kind: 'out', a: 'xl', b: 'pdf', hk: 'hXlPdf', libs: ['xlsx', 'jspdf', 'atable'], ext: XL, acc: '.xlsx,.xls,.xlsm,.csv', ext2: 'pdf', max: 15, run: toPdf },
-    'excel-to-word': { kind: 'out', a: 'xl', b: 'word', hk: 'hXlWord', libs: ['xlsx', 'docx'], ext: XL, acc: '.xlsx,.xls,.xlsm,.csv', ext2: 'docx', max: 15, run: toDocx },
-    'excel-to-ppt': { kind: 'out', a: 'xl', b: 'ppt', hk: 'hXlPpt', libs: ['xlsx', 'pptx'], ext: XL, acc: '.xlsx,.xls,.xlsm,.csv', ext2: 'pptx', max: 15, run: toPptx },
-    'excel-to-image': { kind: 'out', a: 'xl', b: 'img', hk: 'hXlImg', libs: ['xlsx'], ext: XL, acc: '.xlsx,.xls,.xlsm,.csv', ext2: 'png', max: 15, run: toPng }
+    'pdf-to-excel': { kind: 'in', a: 'pdf', b: 'xl', hk: 'hPdfXl', libs: ['xlsx', 'pdfjs'], ext: /\.pdf$/i, mime: /^application\/pdf$/i, magic: function (g) { return g.pdf; }, acc: '.pdf,application/pdf', ext2: 'xlsx', max: 25, run: fromPdf },
+    'word-to-excel': { kind: 'in', a: 'word', b: 'xl', hk: 'hWordXl', libs: ['xlsx', 'mammoth'], ext: /\.docx$/i, mime: /wordprocessingml\.document$/i, magic: isZip, acc: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document', ext2: 'xlsx', max: 25, run: fromDocx },
+    'ppt-to-excel': { kind: 'in', a: 'ppt', b: 'xl', hk: 'hPptXl', libs: ['xlsx', 'jszip'], ext: /\.pptx$/i, mime: /presentationml\.presentation$/i, magic: isZip, acc: '.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation', ext2: 'xlsx', max: 25, run: fromPptx },
+    'image-to-excel': { kind: 'in', a: 'img', b: 'xl', hk: 'hImgXl', warn: 'warnImg', libs: ['xlsx', 'tess', 'ocr'], ext: /\.(jpe?g|png|webp|bmp|gif)$/i, mime: /^image\//, magic: function (g) { return g.img; }, acc: '.jpg,.jpeg,.png,.webp,.bmp,image/*', ext2: 'xlsx', max: 25, run: fromImage },
+    'excel-to-pdf': { kind: 'out', a: 'xl', b: 'pdf', hk: 'hXlPdf', libs: ['xlsx', 'jspdf', 'atable'], ext: XL, mime: XLMIME, magic: isXl, acc: XLACC, ext2: 'pdf', max: 15, run: toPdf },
+    'excel-to-word': { kind: 'out', a: 'xl', b: 'word', hk: 'hXlWord', libs: ['xlsx', 'docx'], ext: XL, mime: XLMIME, magic: isXl, acc: XLACC, ext2: 'docx', max: 15, run: toDocx },
+    'excel-to-ppt': { kind: 'out', a: 'xl', b: 'ppt', hk: 'hXlPpt', libs: ['xlsx', 'pptx'], ext: XL, mime: XLMIME, magic: isXl, acc: XLACC, ext2: 'pptx', max: 15, run: toPptx },
+    'excel-to-image': { kind: 'out', a: 'xl', b: 'img', hk: 'hXlImg', libs: ['xlsx'], ext: XL, mime: XLMIME, magic: isXl, acc: XLACC, ext2: 'png', max: 15, run: toPng }
   };
 
-  function pick(f) {
+  async function sniff(f) {
+    var b = new Uint8Array(await f.slice(0, 12).arrayBuffer());
+    var s = String.fromCharCode.apply(null, b);
+    return {
+      pdf: s.slice(0, 4) === '%PDF',
+      zip: s.slice(0, 2) === 'PK',
+      ole: b[0] === 0xD0 && b[1] === 0xCF,
+      img: (b[0] === 0x89 && s.slice(1, 4) === 'PNG') || (b[0] === 0xFF && b[1] === 0xD8) || s.slice(0, 4) === 'GIF8' || s.slice(0, 2) === 'BM' || (s.slice(0, 4) === 'RIFF' && s.slice(8, 12) === 'WEBP')
+    };
+  }
+
+  async function pick(f) {
     if (!f) return;
-    if (!M.ext.test(f.name) && !(M.mime && M.mime.test(f.type))) { say(T('sBad'), true); return; }
+    var ok = M.ext.test(f.name) || M.mime.test(f.type);
+    if (!ok) {
+      try { ok = M.magic(await sniff(f)); } catch (e) { ok = false; }
+    }
+    if (!ok) { say(T('sBad'), true); return; }
     if (f.size > M.max * 1024 * 1024) { say(T('sBig', { n: M.max }), true); return; }
     file = f; blob = null; dl.disabled = true; pv.textContent = '';
     nm.textContent = f.name; go.disabled = false; say(T('sReady'));
